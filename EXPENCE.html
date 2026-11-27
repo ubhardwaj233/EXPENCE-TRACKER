@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex Spend - Expense Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <!-- Inline Offline SVG Wallet Icon -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+            <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
+          </svg>
+        </div>
+        <div>
+          <h1>Apex Spend</h1>
+          <p>Smart Financial Ledger</p>
+        </div>
+      </div>
+
+      <!-- Quick Actions / Currency selector -->
+      <div class="header-actions">
+        <div class="currency-picker">
+          <label for="currency-symbol">Currency:</label>
+          <select id="currency-symbol">
+            <option value="₹" selected>₹ INR</option>
+            <option value="$">$ USD</option>
+            <option value="€">€ EUR</option>
+            <option value="£">£ GBP</option>
+            <option value="¥">¥ JPY</option>
+          </select>
+        </div>
+        <button id="export-csv-btn" class="btn btn-secondary" title="Export transactions to CSV">
+          <span>↓</span> Export CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="main-wrapper">
+    <!-- Balance & KPI Overview Cards -->
+    <section class="kpi-grid">
+      <!-- Total Balance Card -->
+      <div class="kpi-card balance-card">
+        <div>
+          <span class="kpi-label">Net Balance</span>
+          <div id="total-balance" class="kpi-value">₹0.00</div>
+        </div>
+        <div class="kpi-footer">
+          <span id="savings-rate-badge" class="badge">Savings: 0%</span>
+          <span class="muted-text">Updated real-time</span>
+        </div>
+      </div>
+
+      <!-- Total Income Card -->
+      <div class="kpi-card stat-card">
+        <div>
+          <span class="kpi-label">Total Income</span>
+          <div id="total-income" class="kpi-value text-emerald">+₹0.00</div>
+          <p class="kpi-subtext" id="income-count">0 transactions</p>
+        </div>
+        <div class="stat-icon income-icon">↗</div>
+      </div>
+
+      <!-- Total Expense Card -->
+      <div class="kpi-card stat-card">
+        <div>
+          <span class="kpi-label">Total Expenses</span>
+          <div id="total-expense" class="kpi-value text-rose">-₹0.00</div>
+          <p class="kpi-subtext" id="expense-count">0 transactions</p>
+        </div>
+        <div class="stat-icon expense-icon">↘</div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <div class="workspace-grid">
+      
+      <!-- Left Column: Add Entry & Category Analytics -->
+      <div class="sidebar-col">
+        
+        <!-- Add Transaction Form -->
+        <div class="panel-card">
+          <h2 class="panel-title">Add Transaction</h2>
+
+          <form id="transaction-form">
+            <!-- Type Toggle Radio -->
+            <div class="type-segmented-control">
+              <label class="segment-option">
+                <input type="radio" name="entry-type" value="expense" checked />
+                <span class="segment-btn expense-btn">− Expense</span>
+              </label>
+              <label class="segment-option">
+                <input type="radio" name="entry-type" value="income" />
+                <span class="segment-btn income-btn">+ Income</span>
+              </label>
+            </div>
+
+            <!-- Title / Description -->
+            <div class="form-group">
+              <label for="trans-title">Description</label>
+              <input type="text" id="trans-title" required placeholder="e.g. Mess Food, Semester Books, Project Stipend" />
+            </div>
+
+            <!-- Amount and Category -->
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="trans-amount">Amount</label>
+                <div class="input-with-prefix">
+                  <span id="form-currency-label" class="currency-prefix">₹</span>
+                  <input type="number" id="trans-amount" step="0.01" min="0.01" required placeholder="0.00" />
+                </div>
+              </div>
+
+              <div class="form-group flex-1">
+                <label for="trans-category">Category</label>
+                <select id="trans-category" required>
+                  <option value="Food & Dining">Food & Dining</option>
+                  <option value="College & Studies">College & Studies</option>
+                  <option value="Transportation">Transportation</option>
+                  <option value="Rent & Housing">Rent & Housing</option>
+                  <option value="Utilities">Utilities & Bills</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Salary / Allowance">Salary / Allowance</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Date -->
+            <div class="form-group">
+              <label for="trans-date">Date</label>
+              <input type="date" id="trans-date" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary submit-btn">+ Record Transaction</button>
+          </form>
+        </div>
+
+        <!-- Expense Category Breakdown Card -->
+        <div class="panel-card">
+          <div class="panel-header-inline">
+            <h2 class="panel-title">Expense Breakdown</h2>
+            <span class="muted-tag">By Category</span>
+          </div>
+
+          <div id="category-breakdown-container" class="breakdown-list">
+            <p class="empty-hint">No expense records found yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Ledger, Search & Filters -->
+      <div class="ledger-col">
+        
+        <!-- Filter Controls Bar -->
+        <div class="panel-card filter-panel">
+          <div class="search-row">
+            <input type="text" id="search-input" class="search-input" placeholder="Search by description or category..." />
+            
+            <div class="type-filter-group">
+              <button class="type-filter-btn active" data-type-filter="all">All</button>
+              <button class="type-filter-btn" data-type-filter="income">Income</button>
+              <button class="type-filter-btn" data-type-filter="expense">Expense</button>
+            </div>
+          </div>
+
+          <div class="secondary-filters">
+            <select id="filter-category" class="filter-select">
+              <option value="all">All Categories</option>
+              <option value="Food & Dining">Food & Dining</option>
+              <option value="College & Studies">College & Studies</option>
+              <option value="Transportation">Transportation</option>
+              <option value="Rent & Housing">Rent & Housing</option>
+              <option value="Utilities">Utilities & Bills</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Salary / Allowance">Salary / Allowance</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <select id="filter-sort" class="filter-select">
+              <option value="date-desc">Newest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="amount-desc">Highest Amount</option>
+              <option value="amount-asc">Lowest Amount</option>
+            </select>
+
+            <button id="clear-filters-btn" class="btn-text">Reset Filters</button>
+          </div>
+        </div>
+
+        <!-- Records Header -->
+        <div class="records-header">
+          <div class="records-title-wrap">
+            <span class="records-title">Transaction Activity</span>
+            <span id="filtered-count-badge" class="count-badge">0</span>
+          </div>
+          <button id="clear-all-btn" class="btn-clear-all">Clear All</button>
+        </div>
+
+        <!-- Transactions Container -->
+        <div class="panel-card list-panel">
+          <ul id="transactions-list" class="transactions-list"></ul>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="empty-state hidden">
+            <div class="empty-icon">📋</div>
+            <h3>No Transactions Found</h3>
+            <p>No matching records found. Create a new transaction or reset filters.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Confirmation Dialog -->
+  <div id="modal-container" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon">⚠️</div>
+      <div class="modal-body">
+        <h3 id="modal-title">Clear all transactions?</h3>
+        <p id="modal-desc">This will permanently delete all stored transactions from local storage. This action cannot be undone.</p>
+      </div>
+      <div class="modal-actions">
+        <button id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button id="modal-confirm-btn" class="btn btn-danger">Delete All</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
